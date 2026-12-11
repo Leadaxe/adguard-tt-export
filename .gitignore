@@ -1,0 +1,4 @@
+/adguard-tt-export
+/dist/
+*.json
+!go.sum
