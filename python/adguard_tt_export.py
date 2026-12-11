@@ -2,7 +2,7 @@
 """adguard-tt-export (Python version).
 
 Signs in to an AdGuard VPN account and prints its locations as sing-box
-TrustTunnel outbounds (JSON). Standard library only, Python 3.8+.
+TrustTunnel outbounds (JSON). Standard library only, Python 3.9+.
 Same commands, flags and state file as the Go version.
 """
 

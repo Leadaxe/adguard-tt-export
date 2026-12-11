@@ -2,3 +2,4 @@
 /dist/
 *.json
 !go.sum
+__pycache__/

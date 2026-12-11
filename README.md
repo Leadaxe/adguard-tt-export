@@ -31,7 +31,7 @@ Linux works the same way. Windows: download `adguard-tt-export_windows_amd64.exe
 
 ## Python version
 
-[`python/adguard_tt_export.py`](python/adguard_tt_export.py) does the same in one file: Python 3.8 or newer,
+[`python/adguard_tt_export.py`](python/adguard_tt_export.py) does the same in one file: Python 3.9 or newer (the one built into macOS works),
 standard library only, nothing to install. Commands, flags, output and the saved sign-in are the same as
 in the Go version (the two share the state file).
 
@@ -116,9 +116,21 @@ one sent in SNI, and sing-box has one name for both.
 3. Each run: a proxy username and password for the VPN token (renewed when less than 12 hours
    are left), and the list of locations.
 
-The sign-in is kept in `state.json` in the user config directory
-(`~/Library/Application Support/adguard-tt-export/` on macOS), readable only by you.
-`adguard-tt-export logout` removes the sign-in from it.
+### Where the sign-in is kept
+
+One file, shared by the Go and the Python version:
+
+| System | File |
+|---|---|
+| macOS | `~/Library/Application Support/adguard-tt-export/state.json` |
+| Linux | `~/.config/adguard-tt-export/state.json` (or `$XDG_CONFIG_HOME/adguard-tt-export/state.json`) |
+| Windows | `%APPDATA%\adguard-tt-export\state.json` |
+
+It holds the `app_id`, the VPN token with its status and expiry, and the proxy username and password
+with the time they were fetched and their lifetime. The OAuth token is not kept. The file is not
+encrypted; it is readable only by your user (mode `600`). `-state FILE` uses another file.
+`logout` removes the token, username and password and keeps only the `app_id`; deleting the file
+works too.
 
 The list of locations depends on the IP address the tool is run from.
 
