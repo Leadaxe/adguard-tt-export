@@ -45,7 +45,7 @@ type opts struct {
 	countries string
 	relay     bool
 	ipv6      bool
-	noPremium bool
+	premium   bool
 	lang      string
 	platform  string
 	appID     string
@@ -78,7 +78,7 @@ func run(args []string) error {
 	fs.StringVar(&o.countries, "countries", "", "only these country codes, comma-separated (e.g. DE,NL,FI)")
 	fs.BoolVar(&o.relay, "relay", false, "also add the relay (backup) addresses")
 	fs.BoolVar(&o.ipv6, "ipv6", false, "also add IPv6 addresses")
-	fs.BoolVar(&o.noPremium, "no-premium", false, "skip premium-only locations (free account)")
+	fs.BoolVar(&o.premium, "premium", false, "also export premium-only locations (paid account); by default only free ones")
 	fs.StringVar(&o.lang, "lang", "en", "language of country and city names")
 	fs.StringVar(&o.platform, "platform", "android", "platform asked for in the locations request")
 	fs.StringVar(&o.appID, "app-id", os.Getenv("ADGUARD_APP_ID"), "application id (16 hex digits); random on first run if empty")
@@ -233,7 +233,7 @@ func doExport(ctx context.Context, c *adguard.Client, st *state.State, o opts) e
 		return err
 	}
 
-	eo := export.Options{Relay: o.relay, IPv6: o.ipv6, SkipPremium: o.noPremium}
+	eo := export.Options{Relay: o.relay, IPv6: o.ipv6, SkipPremium: !o.premium}
 	if o.countries != "" {
 		eo.Countries = map[string]bool{}
 		for _, cc := range strings.Split(o.countries, ",") {
@@ -244,7 +244,7 @@ func doExport(ctx context.Context, c *adguard.Client, st *state.State, o opts) e
 	}
 	obs := export.Build(locs, st.ProxyUsername, st.ProxyPassword, eo)
 	if len(obs) == 0 {
-		return fmt.Errorf("no servers to export (%d locations in the answer, check -countries)", len(locs))
+		return fmt.Errorf("no servers to export (%d locations in the answer; check -countries, or add -premium for paid locations)", len(locs))
 	}
 
 	var payload any = map[string]any{"outbounds": obs}

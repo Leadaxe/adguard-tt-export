@@ -2,9 +2,10 @@
 
 # adguard-tt-export
 
-Sign in to your AdGuard VPN account once and get all its locations as sing-box
+Sign in to your AdGuard VPN account once and get its locations as sing-box
 `trusttunnel` outbounds (JSON), ready to import into [L×Box](https://github.com/Leadaxe/LxBox)
-or any other sing-box-lx based client.
+or any other sing-box-lx based client. By default only the free locations are exported;
+`-premium` adds the paid ones.
 
 Unofficial tool, not affiliated with AdGuard. It needs your own AdGuard VPN account.
 
@@ -28,6 +29,37 @@ working: no browser this time, the sign-in is remembered.
 Linux works the same way. Windows: download `adguard-tt-export_windows_amd64.exe` from
 [Releases](https://github.com/Leadaxe/adguard-tt-export/releases) and run it in a terminal.
 
+## Python version
+
+[`python/adguard_tt_export.py`](python/adguard_tt_export.py) does the same in one file: Python 3.8 or newer,
+standard library only, nothing to install. Commands, flags, output and the saved sign-in are the same as
+in the Go version (the two share the state file).
+
+macOS and Linux, without saving the script (it is fetched on every run, the sign-in is kept):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/python/adguard_tt_export.py | python3 - -o ~/Desktop/adguard-servers.json
+```
+
+Flags go after `python3 -`, for example `| python3 - -countries DE,NL -o ~/Desktop/adguard-servers.json`.
+
+Or download the script once and run it from the file:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/python/adguard_tt_export.py
+python3 adguard_tt_export.py -o ~/Desktop/adguard-servers.json
+```
+
+Windows (PowerShell, Python from python.org):
+
+```powershell
+curl.exe -fsSLO https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/python/adguard_tt_export.py
+py adguard_tt_export.py -o adguard-servers.json
+```
+
+Other commands: `python3 adguard_tt_export.py status`, `login`, `logout`; flags: `-h`.
+Tests: `python3 -m unittest discover -s python`.
+
 ## Usage
 
 ```
@@ -41,7 +73,7 @@ adguard-tt-export logout             forget the saved sign-in
 |---|---|
 | `-o FILE` | write to a file instead of stdout |
 | `-countries DE,NL,FI` | only these countries |
-| `-no-premium` | skip premium-only locations (free account) |
+| `-premium` | also export premium-only locations (paid account); by default only the free ones |
 | `-relay` | also add the relay (backup) addresses |
 | `-ipv6` | also add IPv6 addresses |
 | `-format array` | bare `[...]` instead of `{"outbounds": [...]}` |

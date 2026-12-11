@@ -2,9 +2,10 @@
 
 # adguard-tt-export
 
-Один раз входите в свой аккаунт AdGuard VPN и получаете все его локации как узлы sing-box
+Один раз входите в свой аккаунт AdGuard VPN и получаете его локации как узлы sing-box
 `trusttunnel` (JSON), готовые для [L×Box](https://github.com/Leadaxe/LxBox) и других
-клиентов на sing-box-lx.
+клиентов на sing-box-lx. По умолчанию выгружаются только бесплатные локации, платные добавляет
+флаг `-premium`.
 
 Неофициальная утилита, к AdGuard отношения не имеет. Нужен свой аккаунт AdGuard VPN.
 
@@ -28,6 +29,37 @@ curl -fsSL https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/inst
 На Linux — так же. Windows: скачайте `adguard-tt-export_windows_amd64.exe` из
 [Releases](https://github.com/Leadaxe/adguard-tt-export/releases) и запустите в терминале.
 
+## Версия на Python
+
+[`python/adguard_tt_export.py`](python/adguard_tt_export.py) делает то же самое одним файлом: нужен Python 3.8
+или новее, только стандартная библиотека, ставить ничего не нужно. Команды, флаги, вывод и сохранённый вход
+те же, что у версии на Go (файл входа у них общий).
+
+macOS и Linux, без сохранения скрипта (он скачивается при каждом запуске, вход сохраняется):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/python/adguard_tt_export.py | python3 - -o ~/Desktop/adguard-servers.json
+```
+
+Флаги пишутся после `python3 -`, например `| python3 - -countries DE,NL -o ~/Desktop/adguard-servers.json`.
+
+Или скачать скрипт один раз и запускать из файла:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/python/adguard_tt_export.py
+python3 adguard_tt_export.py -o ~/Desktop/adguard-servers.json
+```
+
+Windows (PowerShell, Python с python.org):
+
+```powershell
+curl.exe -fsSLO https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/python/adguard_tt_export.py
+py adguard_tt_export.py -o adguard-servers.json
+```
+
+Остальные команды: `python3 adguard_tt_export.py status`, `login`, `logout`; флаги: `-h`.
+Тесты: `python3 -m unittest discover -s python`.
+
 ## Запуск и флаги
 
 ```
@@ -41,7 +73,7 @@ adguard-tt-export logout             забыть сохранённый вхо�
 |---|---|
 | `-o FILE` | записать в файл вместо stdout |
 | `-countries DE,NL,FI` | только эти страны |
-| `-no-premium` | пропустить локации только для премиума (бесплатный аккаунт) |
+| `-premium` | выгрузить и платные локации (премиум); по умолчанию только бесплатные |
 | `-relay` | добавить также резервные (relay) адреса |
 | `-ipv6` | добавить также адреса IPv6 |
 | `-format array` | голый `[...]` вместо `{"outbounds": [...]}` |
