@@ -1,8 +1,6 @@
-[English](#english) · [Русский](#русский)
+[English](README.md) · [Русский](README.ru.md)
 
 # adguard-tt-export
-
-## English
 
 Sign in to your AdGuard VPN account once and get all its locations as sing-box
 `trusttunnel` outbounds (JSON), ready to import into [L×Box](https://github.com/Leadaxe/LxBox)
@@ -10,7 +8,7 @@ or any other sing-box-lx based client.
 
 Unofficial tool, not affiliated with AdGuard. It needs your own AdGuard VPN account.
 
-### macOS: install and run
+## macOS: install and run
 
 Open Terminal and paste:
 
@@ -24,13 +22,13 @@ The script downloads the tool to `~/.local/bin`, then runs it:
 2. The servers are saved to `~/Desktop/adguard-servers.json` and copied to the clipboard.
 3. Paste them into L×Box.
 
-The proxy password lives about **7 days**. Run the same command again when the servers stop
+The proxy password lives **7 days**. Run the same command again when the servers stop
 working: no browser this time, the sign-in is remembered.
 
 Linux works the same way. Windows: download `adguard-tt-export_windows_amd64.exe` from
 [Releases](https://github.com/Leadaxe/adguard-tt-export/releases) and run it in a terminal.
 
-### Usage
+## Usage
 
 ```
 adguard-tt-export [export] [flags]   sign in if needed, print the outbounds JSON
@@ -48,6 +46,7 @@ adguard-tt-export logout             forget the saved sign-in
 | `-ipv6` | also add IPv6 addresses |
 | `-format array` | bare `[...]` instead of `{"outbounds": [...]}` |
 | `-lang de` | language of country and city names (default `en`) |
+| `-platform NAME` | platform in the locations request (default `android`) |
 | `-refresh` | ask for a new password now |
 | `-app-id HEX` | application id; a random one is made on first run |
 | `-no-browser` | only print the sign-in link |
@@ -58,7 +57,7 @@ With the installer, pass flags after `bash -s --`:
 curl -fsSL https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/install.sh | bash -s -- -countries DE,NL
 ```
 
-### Output
+## Output
 
 One outbound per server address:
 
@@ -77,7 +76,7 @@ One outbound per server address:
 `insecure` is needed because the server certificate is issued for a different name than the
 one sent in SNI, and sing-box has one name for both.
 
-### How it works
+## How it works
 
 1. Device sign-in (OAuth 2.0 device flow) at `auth.adguard.io`: the tool shows a link, you
    confirm it in the browser.
@@ -89,44 +88,39 @@ The sign-in is kept in `state.json` in the user config directory
 (`~/Library/Application Support/adguard-tt-export/` on macOS), readable only by you.
 `adguard-tt-export logout` removes the sign-in from it.
 
-The list of locations depends on the IP address you run the tool from.
+The list of locations depends on the IP address the tool is run from.
 
----
+## API endpoints
 
-## Русский
+Source: https://github.com/MiaM1ku/adguard-vpn-mihomo/blob/9a965e3a4f6b4c0e8256ed1153fada3b65b3a412/adg2mihomo/client.py
 
-Один раз входите в свой аккаунт AdGuard VPN и получаете все его локации как узлы sing-box
-`trusttunnel` (JSON), готовые для [L×Box](https://github.com/Leadaxe/LxBox) и других
-клиентов на sing-box-lx.
+The addresses and parameters come from that file and are implemented in
+[`internal/adguard/client.go`](internal/adguard/client.go). All requests send
+`User-Agent: adguard-tt-export` and `Accept: application/json`. Any HTTP status of 400 or more is an error.
 
-Неофициальная утилита, к AdGuard отношения не имеет. Нужен свой аккаунт AdGuard VPN.
+| # | Method and URL | Parameters | Headers | Response fields | On error |
+|---|---|---|---|---|---|
+| 1 | `POST https://auth.adguard.io/oauth/device_authorization` | form: `client_id=adguard-vpn-cli`, `response_type=device_code` | `Content-Type: application/x-www-form-urlencoded` | `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval` | Stops with the HTTP status. An answer without `device_code` is also an error. |
+| 2 | `https://auth.adguard.io/device_code?user_code=…` (page for the user, opened in the browser) | query: `user_code` | none | none (HTML page) | The tool opens `verification_uri_complete`, or `verification_uri` if it is empty. If the browser does not open, it prints the link to open by hand. |
+| 3 | `POST https://auth.adguard.io/oauth/token` | form: `grant_type=device_code`, `device_code`, `client_id=adguard-vpn-cli` | `Authorization: Basic base64("adguard-vpn-cli:")`, `Content-Type: application/x-www-form-urlencoded` | `access_token`, `token_type`, `expires_in` | `authorization_pending` and `slow_down` mean "keep waiting": polling continues every `interval` seconds (5 s if absent), `slow_down` adds 5 s. Other errors stop the sign-in. The wait ends after `expires_in` seconds (15 min if absent). |
+| 4 | `GET https://api.adguard.io/account/api/1.0/products/licenses/vpn.json` | none | `Authorization: Bearer <access_token>` | `token`, `license_status`, `tokens[]` (`token`, `license_status`, `time_expires_iso`, `time_expires_sec`) | Stops with the HTTP status. No VPN token in the answer: error "no AdGuard VPN on this account?". |
+| 5 | `POST https://api.adguard.io/api/v1/proxy_credentials` | query: `app_id`, `token=<VPN token>`; no body | none | `result.username`, `result.credentials`, `result.expires_in_sec` | HTTP 401 or 403: the saved sign-in is dropped, the tool signs in again once and repeats the request. Other errors stop. Empty `username` or `credentials` is an error. |
+| 6 | `GET https://api.adguard.io/api/v2/locations/{platform}` | query: `app_id`, `token=<VPN token>`, `language` | none | `locations[]`: `id`, `country_name`, `country_code`, `city_name`, `premium_only`, `virtual`, `latitude`, `longitude`, `ping_bonus`, `endpoints[]` and `relay_endpoints[]` (`domain_name`, `server_name`, `remote_identifier`, `ipv4_address`, `alt_ipv4_address`, `ipv6_address`, `premium_only`) | Same as request 5: 401 or 403 leads to one repeated sign-in, other errors stop. No servers after filtering: error. |
 
-### macOS: установка и запуск
+### Lifetimes
 
-Откройте Терминал и вставьте:
+| Value | Lifetime |
+|---|---|
+| OAuth token (`access_token`) | about 30 days; needed once, to fetch the VPN token |
+| VPN token | until the end of the licence |
+| Proxy password | 7 days (604800 s); the tool requests a new one when less than 12 hours are left |
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/install.sh | bash
-```
+### Checked on a real account (11 December 2026)
 
-Скрипт скачает утилиту в `~/.local/bin` и запустит её:
-
-1. В браузере откроется вход AdGuard. Войдите и подтвердите устройство.
-2. Серверы сохранятся в `~/Desktop/adguard-servers.json` и скопируются в буфер обмена.
-3. Вставьте их в L×Box.
-
-Пароль прокси живёт около **7 дней**. Когда серверы перестанут работать, запустите ту же команду
-ещё раз: браузер больше не нужен, вход запомнен.
-
-На Linux — так же. Windows: скачайте `adguard-tt-export_windows_amd64.exe` из
-[Releases](https://github.com/Leadaxe/adguard-tt-export/releases) и запустите в терминале.
-
-Флаги — в таблице выше. Только Германия и Нидерланды:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Leadaxe/adguard-tt-export/main/install.sh | bash -s -- -countries DE,NL
-```
-
-Вход хранится в `~/Library/Application Support/adguard-tt-export/state.json`, файл доступен
-только вам. `adguard-tt-export logout` стирает из него вход. Список локаций зависит от IP-адреса, с
-которого запущена утилита.
+- The server accepts a random `app_id`.
+- `result.username` is 32 hex characters, a separate value, not the VPN token.
+- The password is 16 characters.
+- The username and password are the same for all servers.
+- The answer held 101 main addresses in 73 locations.
+- `relay_endpoints` was empty in every location.
+- `domain_name` holds real host names like `m9009-…adguard.io` and `dtpt-…adguard.io`.
